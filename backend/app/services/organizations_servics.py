@@ -24,7 +24,10 @@ def create_org(curr_org : org_create,db : Session) :
     if res :
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                                 detail="org with such slug already exists !!") 
-    
+    res = find_org_by_id(db,curr_org.owner_id)
+    if res is None :
+          raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                              detail = "invalid user id !! ")
     new_org = Organization(
          name = curr_org.name,
          slug = curr_org.slug,
