@@ -12,6 +12,6 @@ org_router = APIRouter(
 def new_organization(curr_org : org_create,db : Session =  Depends(get_db)) :
     return create_org(curr_org,db)
 
-@org_router.get('/{org_id}')
+@org_router.get('/{org_id}',response_model= org_response)
 def find_organization(org_id : int,db : Session = Depends(get_db)) :
     return find_org(org_id,db)

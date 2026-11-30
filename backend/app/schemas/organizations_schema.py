@@ -11,8 +11,11 @@ class org_create(BaseModel) :
 
 class org_response(BaseModel) :
     model_config = ConfigDict(from_attributes=True)
-    name : str
+
     id : int
+    name : str
+    slug : str
     owner_id : int
-    description : str
+    description : str | None
     created_at : datetime
+    updated_at : datetime
