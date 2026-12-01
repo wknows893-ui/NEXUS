@@ -2,6 +2,7 @@ from app.schemas.organizations_schema import org_create,org_response
 from app.models.organizations_model import Organization
 from app.models.memberships_model import Membership
 from app.repos.organizations_repo import find_org_by_name,find_org_by_id,find_org_by_slug,save,flush
+from app.repos.users_repo import finduser_byid
 from sqlalchemy.orm import Session
 from fastapi import HTTPException,status
 
@@ -24,7 +25,7 @@ def create_org(curr_org : org_create,db : Session) :
     if res :
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                                 detail="org with such slug already exists !!") 
-    res = find_org_by_id(db,curr_org.owner_id)
+    res = finduser_byid(db,curr_org.owner_id)
     if res is None :
           raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                               detail = "invalid user id !! ")
