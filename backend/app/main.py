@@ -1,10 +1,20 @@
 from fastapi import FastAPI
+
 from app.api.users_api import user_router
 from app.api.organizations_api import org_router
+from app.api.memberships_api import mem_router
+from app.api.projects_api import project_router
 
 app = FastAPI()
 app.include_router(user_router)
 app.include_router(org_router)
+app.include_router(mem_router)
+app.include_router(project_router)
+
+@app.get('/')
+def welcome() :
+    return {"welcome to the NEXUS backend services."}
+
 @app.get('/health')
 def health_check() :
     return {"status" : "ok"}
