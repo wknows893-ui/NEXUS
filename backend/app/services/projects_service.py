@@ -6,19 +6,23 @@ from app.schemas.projects_schema import prjct_create,prjct_response
 from app.repos.users_repo import finduser_byid
 from app.repos.organizations_repo import find_org_by_id
 from app.repos.projects_repo import save,find_projects_by_orgid,find_projects_by_prjctid
+from app.repos.memberships_repo import find_mem_byids
 
 def create_prjct(org_id : int,curr_prjct : prjct_create,db : Session) :
 
-    res = finduser_byid(db,curr_prjct.owner_id)
-    if res is None :
+    user = finduser_byid(db,curr_prjct.owner_id)
+    if user is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail= "Invalid User ID !!")
     
-    res = find_org_by_id(db,org_id)
-    if res is None :
+    org = find_org_by_id(db,org_id)
+    if org is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                                 detail= "Invalid Organization ID !!")
-
+    mem = find_mem_byids(db,user.id,org.id)
+    if mem is None : 
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                                        detail= "owner of this project is not a member of the corresponding organization !!")
     new_project = Project(
         organization_id = org_id,
         name = curr_prjct.name,
