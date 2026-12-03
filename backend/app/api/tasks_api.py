@@ -13,7 +13,7 @@ task_router = APIRouter(
 def create_task(project_id : int,curr_task : task_create,db : Session = Depends(get_db)) :
     return create_new_task(project_id,curr_task,db)
 
-@task_router.get("/projects/{projects_id}/tasks",response_model=list[task_response])
+@task_router.get("/projects/{project_id}/tasks",response_model=list[task_response])
 def find_task(project_id : int,db : Session = Depends(get_db)) :
     return find_all_tasks_prjctid(project_id,db)
 

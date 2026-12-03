@@ -827,18 +827,18 @@ NEXUS is being developed incrementally.
 * [x] PostgreSQL database
 * [x] SQLAlchemy connection
 * [x] Database session foundation
-* [ ] User model
-* [ ] User schemas
-* [ ] User repository
-* [ ] User service
-* [ ] User endpoints
+* [x] User model
+* [x] User schemas
+* [x] User repository
+* [x] User service
+* [x] User endpoints
 
 ### Core Platform
 
-* [ ] Organizations
-* [ ] Memberships
-* [ ] Projects
-* [ ] Tasks
+* [x] Organizations
+* [x] Memberships
+* [x] Projects
+* [x] Tasks
 * [ ] Comments
 * [ ] Activity
 * [ ] Channels

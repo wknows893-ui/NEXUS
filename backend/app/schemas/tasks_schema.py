@@ -4,7 +4,6 @@ from datetime import datetime
 
 class task_create(BaseModel) :
 
-    project_id : int
     title : str
     description : str
     status : str
