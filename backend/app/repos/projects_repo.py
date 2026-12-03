@@ -8,8 +8,8 @@ def save(db : Session,curr_prjct : prjct_create) :
     db.refresh(curr_prjct)
     return curr_prjct
 
-def find_projects_by_orgid(org_id : int,db : Session) :
+def find_projects_by_orgid(db : Session,org_id : int) :
     return db.query(Project).filter(Project.organization_id == org_id).all()
 
-def find_projects_by_prjctid(prjct_id : int, db : Session) :
+def find_projects_by_prjctid(db : Session,prjct_id : int) :
     return db.query(Project).filter(Project.id == prjct_id).first()

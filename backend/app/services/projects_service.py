@@ -46,7 +46,7 @@ def find_all_projects(org_id : int,db : Session) :
 
 
 def find_project_byid(prjct_id : int, db : Session) :
-    res = find_projects_by_prjctid(prjct_id,db) 
+    res = find_projects_by_prjctid(db,prjct_id) 
     if res is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid project ID !!")
