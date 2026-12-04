@@ -49,7 +49,7 @@ def update_this_comment(comment_id : int,payload : comment_update,db : Session) 
     updates = payload.model_dump(exclude_unset=True)
     for field,value in updates.items() :
          setattr(comment,field,value)
-
+    comment = save(db,comment)
     return comment
 
 def delete_this_comment(comment_id : int,db : Session) :
