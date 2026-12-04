@@ -7,6 +7,7 @@ from app.repos.users_repo import finduser_byid
 from app.repos.organizations_repo import find_org_by_id
 from app.repos.projects_repo import save,find_projects_by_orgid,find_projects_by_prjctid
 from app.repos.memberships_repo import find_mem_byids
+from app.services.activity_service import record_activity
 
 def create_prjct(org_id : int,curr_prjct : prjct_create,db : Session) :
 
@@ -32,7 +33,24 @@ def create_prjct(org_id : int,curr_prjct : prjct_create,db : Session) :
         deadline = curr_prjct.deadline
     )
 
-    new_project = save(db,new_project)
+    db.add(new_project)
+    db.flush()
+
+    record_activity(
+        db = db,
+        organization_id=org_id,
+        actor_id=curr_prjct.owner_id,
+        entity_type="PROJECT",
+        entity_id=new_project.id,
+        action="PROJECT_CREATED",
+        metadata_={
+            "status" : curr_prjct.status,
+            "deadline" : curr_prjct.deadline.isoformat() 
+        }
+    )
+
+    db.commit()
+    db.refresh(new_project)
 
     return prjct_response.model_validate(new_project)
 

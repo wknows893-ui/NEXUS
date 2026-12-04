@@ -4,3 +4,4 @@ from .memberships_model import Membership
 from .projects_model import Project
 from .tasks_model import Task
 from .comments_model import Comment
+from .activity_model import Activity

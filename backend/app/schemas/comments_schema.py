@@ -21,6 +21,4 @@ class comment_response(BaseModel) :
 
 class comment_update(BaseModel) :
 
-    task_id : Optional[int] = None
-    author_id : Optional[int] = None
     content : Optional[str] = None

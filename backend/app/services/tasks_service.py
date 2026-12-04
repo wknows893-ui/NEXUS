@@ -8,6 +8,7 @@ from app.repos.projects_repo import find_projects_by_prjctid
 from app.repos.users_repo import finduser_byid
 from app.repos.tasks_repo import save,find_tasks_by_prjctid,find_task_by_id
 from app.repos.memberships_repo import find_mem_byids
+from app.services.activity_service import record_activity
 
 def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
 
@@ -31,9 +32,8 @@ def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
             mem = find_mem_byids(db,curr_task.assignee_id,project.organization_id)
             if mem is None :
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                                    detail = "Asignee is not a member of the Project Organization !!")
-
-
+                                    detail = "Asignee is not a member of the Project Organization !!")  
+               
     new_task = Task(
         project_id = prjct_id,
         title = curr_task.title,
@@ -44,7 +44,26 @@ def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
         creator_id = curr_task.creator_id,
         due_date = curr_task.due_date
     )
-    new_task = save(db,new_task)
+
+    db.add(new_task)
+    db.flush()
+
+    record_activity(
+        db = db,
+        organization_id=project.organization_id,
+        actor_id=new_task.creator_id,
+        entity_type="TASK",
+        entity_id=new_task.id,
+        action="TASK_CREATED",
+        metadata_={
+            "title" : curr_task.title,
+            "priority" : curr_task.priority 
+        }
+    )
+
+    db.commit()
+    db.refresh(new_task)
+
     return task_response.model_validate(new_task)
 
 def find_all_tasks_prjctid(prjct_id : int,db : Session) :
@@ -68,12 +87,13 @@ def find_all_tasks_taskid(task_id : int,db : Session) :
 def update_task_byid(task_id : int,payload : task_update,db : Session) :
 
     res = find_task_by_id(db,task_id)
+    project = find_projects_by_prjctid(db,res.project_id)
     if res is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid task ID !!")
     if payload.assignee_id :
                 
-                mem = find_mem_byids(db,payload.assignee_id,res.organization_id)
+                mem = find_mem_byids(db,payload.assignee_id,project.organization_id)
                 if mem is None :
                     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                                         detail = "Asignee is not a member of the Task Organization !!")
@@ -83,11 +103,54 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
     if updates.get("status") == "COMPLETED" and "completed_at" not in updates :
         updates["completed_at"] = datetime.now(timezone.utc)
 
-    if updates.get("status") != "completed" and "completed_at" not in updates :
-        updates["status"] = None
+    elif updates.get("status") :
+        updates["completed_at"] = None
 
     for field,value in updates.items() :
         setattr(res,field,value)
 
-    res = save(db,res)
+    db.add(res)
+    db.flush()
+
+    if payload.assignee_id and payload.status :
+            record_activity(
+                db = db,
+                organization_id=project.organization_id,
+                actor_id=res.creator_id,
+                entity_type="TASK",
+                entity_id=task_id,
+                action="TASK_ASSIGNED & TASK_STATUS_CHANGED",
+                metadata_={
+                    "Assignee_id" : payload.assignee_id,
+                    "status" : payload.status
+                }
+            )
+
+    elif payload.assignee_id :
+            record_activity(
+                db = db,
+                organization_id=project.organization_id,
+                actor_id=res.creator_id,
+                entity_type="TASK",
+                entity_id=task_id,
+                action="TASK_ASSIGNED",
+                metadata_={
+                    "Assignee_id" : payload.assignee_id
+                }
+            )
+    elif payload.status :
+            record_activity(
+                db = db,
+                organization_id=project.organization_id,
+                actor_id=res.creator_id,
+                entity_type="TASK",
+                entity_id=task_id,
+                action="TASK_STATUS_CHANGED",
+                metadata_={
+                    "status" : payload.status
+                }
+            )
+
+    db.commit()
+    db.refresh(res)
     return task_response.model_validate(res)
