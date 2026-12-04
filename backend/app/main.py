@@ -5,6 +5,7 @@ from app.api.organizations_api import org_router
 from app.api.memberships_api import mem_router
 from app.api.projects_api import project_router
 from app.api.tasks_api import task_router
+from app.api.comments_api import comment_router
 
 app = FastAPI()
 app.include_router(user_router)
@@ -12,6 +13,7 @@ app.include_router(org_router)
 app.include_router(mem_router)
 app.include_router(project_router)
 app.include_router(task_router)
+app.include_router(comment_router)
 
 @app.get('/')
 def welcome() :
