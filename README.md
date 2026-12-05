@@ -839,9 +839,9 @@ NEXUS is being developed incrementally.
 * [x] Memberships
 * [x] Projects
 * [x] Tasks
-* [ ] Comments
-* [ ] Activity
-* [ ] Channels
+* [x] Comments
+* [x] Activity
+* [x] Channels
 * [ ] Messages
 * [ ] Notifications
 

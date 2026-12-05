@@ -88,6 +88,9 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
 
     res = find_task_by_id(db,task_id)
     project = find_projects_by_prjctid(db,res.project_id)
+    if project is None :
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail = "Invalid Project ID !!")
     if res is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid task ID !!")
