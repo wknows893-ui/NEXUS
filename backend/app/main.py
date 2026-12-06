@@ -9,6 +9,7 @@ from app.api.comments_api import comment_router
 from app.api.activity_api import activity_router
 from app.api.channels_api import channel_router
 from app.api.channel_memberships_api import channel_membership_router
+from app.api.messages_api import messages_router
 
 app = FastAPI()
 app.include_router(user_router)
@@ -20,6 +21,7 @@ app.include_router(comment_router)
 app.include_router(activity_router)
 app.include_router(channel_router)
 app.include_router(channel_membership_router)
+app.include_router(messages_router)
 
 @app.get('/')
 def welcome() :

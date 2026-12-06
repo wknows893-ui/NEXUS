@@ -12,6 +12,6 @@ def find_all_channel_mems_by_chnlid(db : Session,channel_id : int):
 
 def find_channel_mem_by_chnlanduserid(db : Session,user_id : int,channel_id : int):
     return db.query(Channel_Membership)\
-            .filter(Channel_Membership.user_id == user_id and
+            .filter(Channel_Membership.user_id == user_id ,
                     Channel_Membership.channel_id == channel_id)\
             .first()
