@@ -8,3 +8,4 @@ from .activity_model import Activity
 from .channels_model import Channel
 from .channel_memberships_model import Channel_Membership
 from .messages_model import Message
+from .notifications_model import Notification

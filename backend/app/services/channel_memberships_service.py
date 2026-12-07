@@ -8,6 +8,7 @@ from app.repos.channels_repo import get_channel_byid
 from app.repos.users_repo import finduser_byid
 from app.repos.channel_memberships_repo import save,find_all_channel_mems_by_chnlid,find_channel_mem_by_chnlanduserid
 from app.repos.memberships_repo import find_mem_byids
+from app.services.notifications_service import gen_notification
 
 def create_a_channel_membership(channel_id : int,curr_ch : channel_mem_create,db : Session) :
     user = finduser_byid(db,curr_ch.user_id)
@@ -35,7 +36,15 @@ def create_a_channel_membership(channel_id : int,curr_ch : channel_mem_create,db
         user_id = user.id
     )
     new_ch = save(db,new_ch)
-
+    gen_notification(
+        db = db,
+        recipient_user_ID = user.id ,
+        notification_type = "ADDED_TO_A_CHANNEL",
+        title = "NEW_CHANNEL",
+        message = f"you were added to this channel-{channel_id}" ,
+        entity_type = "CHANNEL" ,
+        entity_ID = channel_id
+    )
     return channel_mem_response.model_validate(new_ch) 
     
 def get_all_channel_memberships(channel_id : int, db : Session) :

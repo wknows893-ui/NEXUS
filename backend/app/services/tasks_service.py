@@ -9,6 +9,7 @@ from app.repos.users_repo import finduser_byid
 from app.repos.tasks_repo import save,find_tasks_by_prjctid,find_task_by_id
 from app.repos.memberships_repo import find_mem_byids
 from app.services.activity_service import record_activity
+from app.services.notifications_service import gen_notification
 
 def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
 
@@ -33,6 +34,7 @@ def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
             if mem is None :
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                                     detail = "Asignee is not a member of the Project Organization !!")  
+            
                
     new_task = Task(
         project_id = prjct_id,
@@ -63,6 +65,16 @@ def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
 
     db.commit()
     db.refresh(new_task)
+    if curr_task.assignee_id :
+            gen_notification(
+                    db = db,
+                    recipient_user_ID = curr_task.assignee_id ,
+                    notification_type = "TASK_ASSIGNED",
+                    title = "you were assigned a task",
+                    message = f"{user.name} assigned you a task" ,
+                    entity_type = "TASK" ,
+                    entity_ID = new_task.id
+            )
 
     return task_response.model_validate(new_task)
 
@@ -87,13 +99,13 @@ def find_all_tasks_taskid(task_id : int,db : Session) :
 def update_task_byid(task_id : int,payload : task_update,db : Session) :
 
     res = find_task_by_id(db,task_id)
+    if res is None :
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail = "Invalid task ID !!")
     project = find_projects_by_prjctid(db,res.project_id)
     if project is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid Project ID !!")
-    if res is None :
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail = "Invalid task ID !!")
     if payload.assignee_id :
                 
                 mem = find_mem_byids(db,payload.assignee_id,project.organization_id)
@@ -156,4 +168,16 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
 
     db.commit()
     db.refresh(res)
+    user =  finduser_byid(db,res.creator_id)
+    if payload.assignee_id :
+            gen_notification(
+                    db = db,
+                    recipient_user_ID = payload.assignee_id ,
+                    notification_type = "TASK_ASSIGNED",
+                    title = "you were assigned a task",
+                    message = f"{user.name} assigned you a task" ,
+                    entity_type = "TASK" ,
+                    entity_ID = res.id
+            )
+
     return task_response.model_validate(res)
