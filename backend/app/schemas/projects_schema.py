@@ -1,5 +1,6 @@
-from pydantic import BaseModel,ConfigDict
+from pydantic import BaseModel,ConfigDict,TypeAdapter
 from datetime import datetime
+
 class prjct_create(BaseModel) :
 
     name : str
@@ -23,3 +24,4 @@ class prjct_response(BaseModel) :
     updated_at : datetime
     deadline : datetime
 
+prjct_adapter = TypeAdapter(list[prjct_response])

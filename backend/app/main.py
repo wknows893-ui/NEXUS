@@ -1,4 +1,5 @@
 from fastapi import FastAPI
+from app.core.redis_client import redis_client
 
 from app.api.users_api import user_router
 from app.api.organizations_api import org_router
@@ -33,3 +34,7 @@ def welcome() :
 def health_check() :
     return {"status" : "ok"}
 
+@app.get("/health/redis")
+def redis_health_check() :
+    redis_client.ping()
+    return {"status" : "ok"}

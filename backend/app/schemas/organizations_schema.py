@@ -1,5 +1,6 @@
 from pydantic import BaseModel,EmailStr,ConfigDict
 from datetime import datetime
+from typing import Optional
 
 class org_create(BaseModel) :
 
@@ -19,3 +20,9 @@ class org_response(BaseModel) :
     description : str | None
     created_at : datetime
     updated_at : datetime
+
+class org_update(BaseModel) :
+
+    name : Optional[str]  =  None
+    slug : Optional[str]  =  None
+    description : Optional[str]  =  None
