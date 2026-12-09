@@ -12,6 +12,7 @@ email-validator==2.3.0
 fastapi==0.141.1
 h11==0.16.0
 idna==3.19
+jose==1.0.0
 Mako==1.4.1
 MarkupSafe==3.0.3
 passlib==1.7.4

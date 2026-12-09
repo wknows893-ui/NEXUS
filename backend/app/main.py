@@ -13,6 +13,8 @@ from app.api.channel_memberships_api import channel_membership_router
 from app.api.messages_api import messages_router
 from app.api.notifications_api import notification_router
 
+from app.api.auth_api import auth_router
+
 app = FastAPI()
 app.include_router(user_router)
 app.include_router(org_router)
@@ -25,6 +27,7 @@ app.include_router(channel_router)
 app.include_router(channel_membership_router)
 app.include_router(messages_router)
 app.include_router(notification_router)
+app.include_router(auth_router)
 
 @app.get('/')
 def welcome() :
