@@ -1,5 +1,5 @@
 from fastapi import HTTPException,status,Depends
-from fastapi.security import OAuth2PasswordBearer
+from fastapi.security import OAuth2PasswordBearer,HTTPBearer,HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from datetime import datetime,timezone
 import jwt
@@ -32,12 +32,12 @@ def login_service(curr : auth_new,db : Session) :
         "token_type" : "bearer"
     }
 
-oauth2_bearer = OAuth2PasswordBearer(tokenUrl='/auth/login')
-def get_current_user(token : str = Depends(oauth2_bearer), db : Session = Depends(get_db)) :
-
+http_bearer = HTTPBearer()
+def get_current_user(credentials : HTTPAuthorizationCredentials = Depends(http_bearer), db : Session = Depends(get_db)) :
+    token = credentials.credentials
     payload = verify_access_token(token)
     user = finduser_byid(db,int(payload["sub"]))
     if user is None :
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
                             detail = "User Not Found")
     return UserResponse.model_validate(user)

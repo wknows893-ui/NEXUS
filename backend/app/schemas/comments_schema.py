@@ -3,8 +3,7 @@ from datetime import datetime
 from typing import Optional
 
 class comment_create(BaseModel) :
-
-    author_id : int
+    
     content : str
 
 

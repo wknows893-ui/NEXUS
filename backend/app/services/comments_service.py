@@ -1,9 +1,10 @@
-from fastapi import HTTPException,status
+from fastapi import HTTPException,status,Depends
 from sqlalchemy.orm import Session
 from datetime import datetime,timezone
 import re
 
 from app.schemas.comments_schema import comment_update,comment_response,comment_create
+from app.schemas.users_schema import UserResponse
 from app.models.tasks_model import Task
 from app.models.comments_model import Comment
 from app.repos.users_repo import finduser_byid
@@ -14,19 +15,15 @@ from app.repos.projects_repo import find_projects_by_prjctid
 from app.services.activity_service import record_activity
 from app.services.notifications_service import gen_notification
 from app.models.users_model import User
+from app.services.auth_service import get_current_user
 
-def new_comment(task_id : int,curr_comment : comment_create,db : Session) :
+def new_comment(task_id : int,curr_comment : comment_create,user : UserResponse,db : Session) :
 
     task = find_task_by_id(db,task_id)
     if task is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid task id !!")
-
-    user = finduser_byid(db,curr_comment.author_id)
-    if user is None :
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail = "Invalid Author id !!")
-
+    
     prjct = find_projects_by_prjctid(db,task.project_id)
     mem = find_mem_byids(db,user.id,prjct.organization_id)
 
@@ -36,7 +33,7 @@ def new_comment(task_id : int,curr_comment : comment_create,db : Session) :
     
     new_comment = Comment(
         task_id = task_id,
-        author_id = curr_comment.author_id,
+        author_id = user.id,
         content = curr_comment.content
     )
 
@@ -57,6 +54,7 @@ def new_comment(task_id : int,curr_comment : comment_create,db : Session) :
     db.commit()
     db.refresh(new_comment)
     a1 = find_mentions(db,new_comment.content)
+    user = finduser_byid(db,user.id)
     send_mentions(db,new_comment,user,a1)
     db.commit()
     return comment_response.model_validate(new_comment)
@@ -70,7 +68,7 @@ def get_all_comments(task_id : int,db : Session) :
     
     return find_comments_by_taskid(db,task_id)
 
-def update_this_comment(comment_id : int,payload : comment_update,db : Session) :
+def update_this_comment(comment_id : int,payload : comment_update,user : UserResponse,db : Session) :
 
     comment = find_comments_by_id(db,comment_id)
     if comment is None :
@@ -78,6 +76,10 @@ def update_this_comment(comment_id : int,payload : comment_update,db : Session) 
                             detail = "Invalid comment id !!")
 
     updates = payload.model_dump(exclude_unset=True)
+
+    if user.id != comment.author_id :
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail = "Only the author of this comment can edit it !!")
     if payload.content :
         a1 = find_mentions(db,comment.content)
         a2 = find_mentions(db,payload.content)
@@ -93,13 +95,16 @@ def update_this_comment(comment_id : int,payload : comment_update,db : Session) 
     comment = save(db,comment)
     return comment
 
-def delete_this_comment(comment_id : int,db : Session) :
+def delete_this_comment(comment_id : int,user : UserResponse,db : Session) :
 
     comment = find_comments_by_id(db,comment_id)
     if comment is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid comment id !!")
-
+    if user.id != comment.author_id :
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail = "Only the author of this comment can delete it !!")
+    
     delete_comment(db,comment)
     return {"this comment was successfull DELETED !!"}
 
