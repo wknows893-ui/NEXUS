@@ -842,8 +842,8 @@ NEXUS is being developed incrementally.
 * [x] Comments
 * [x] Activity
 * [x] Channels
-* [ ] Messages
-* [ ] Notifications
+* [x] Messages
+* [x] Notifications
 
 ### Redis
 

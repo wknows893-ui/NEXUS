@@ -7,7 +7,6 @@ class org_create(BaseModel) :
     name : str
     slug : str
     description : str
-    owner_id : int
 
 
 class org_response(BaseModel) :

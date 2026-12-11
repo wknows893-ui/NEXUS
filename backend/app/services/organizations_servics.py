@@ -3,6 +3,8 @@ from app.models.organizations_model import Organization
 from app.models.memberships_model import Membership
 from app.repos.organizations_repo import find_org_by_name,find_org_by_id,find_org_by_slug,save,flush
 from app.repos.users_repo import finduser_byid
+from app.repos.memberships_repo import find_mem_byids
+from app.schemas.users_schema import UserResponse
 from sqlalchemy.orm import Session
 from fastapi import HTTPException,status
 
@@ -36,7 +38,7 @@ def find_org(curr_org : int,db : Session) :
     
     return response
 
-def create_org(curr_org : org_create,db : Session) :
+def create_org(curr_org : org_create,user : UserResponse,db : Session) :
     res = find_org_by_name(db,curr_org.name)
     if res :
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
@@ -45,21 +47,17 @@ def create_org(curr_org : org_create,db : Session) :
     if res :
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
                                 detail="org with such slug already exists !!") 
-    res = finduser_byid(db,curr_org.owner_id)
-    if res is None :
-          raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                              detail = "invalid user id !! ")
     new_org = Organization(
          name = curr_org.name,
          slug = curr_org.slug,
          description = curr_org.description,
-         owner_id = curr_org.owner_id,
+         owner_id = user.id,
     )
     db.add(new_org)
     flush(db)
 
     new_mem = Membership(
-          user_id = curr_org.owner_id,
+          user_id = user.id,
           organization_id = new_org.id,
           role = "OWNER",
     )
@@ -68,13 +66,28 @@ def create_org(curr_org : org_create,db : Session) :
     
     return org_response.model_validate(new_org)
 
-def update_this_organization(org_id : int,payload : org_update, db : Session) :
+def update_this_organization(org_id : int,payload : org_update,user : UserResponse, db : Session) :
       orgn = find_org_by_id(db,org_id)
       if orgn is None :
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                                 detail="Invalid Organization ID !!")
+      
+      memx = find_mem_byids(db,user.id,orgn.id)
+      if memx is None and memx.role != "OWNER" :
+            raise HTTPException(
+
+                  status_code=status.HTTP_403_FORBIDDEN,
+                  detail="Only the Owner of the organization can update this organization details !!"
+            )
+      
+      if payload.slug is not None:
+            slug_sim = find_org_by_slug(db,payload.slug)
+            if slug_sim is not None :
+                  raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST,
+                                    detail = "org with such slugb already exists !!")
 
       updates = payload.model_dump(exclude_unset=True)
+
       for field,val in updates.items() :
             setattr(orgn,field,val)
       orgn = save(db,orgn)
