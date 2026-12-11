@@ -9,7 +9,6 @@ class task_create(BaseModel) :
     status : str
     priority : str
     assignee_id : Optional[int] =  None
-    creator_id : int
     due_date : datetime
 
 class task_response(BaseModel) :

@@ -10,20 +10,16 @@ from app.repos.tasks_repo import save,find_tasks_by_prjctid,find_task_by_id
 from app.repos.memberships_repo import find_mem_byids
 from app.services.activity_service import record_activity
 from app.services.notifications_service import gen_notification
+from app.schemas.users_schema import UserResponse
 
-def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
+def create_new_task(prjct_id : int,curr_task : task_create,usernig : UserResponse,db : Session) :
 
     project = find_projects_by_prjctid(db,prjct_id)
     if project is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid project id !!")
 
-    user = finduser_byid(db,curr_task.creator_id)
-    if user is None :
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail = "Invalid Creator id !!")
-
-    mem = find_mem_byids(db,user.id,project.organization_id)
+    mem = find_mem_byids(db,usernig.id,project.organization_id)
     if mem is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Creator is not a member of the Project Organization !!")
@@ -43,7 +39,7 @@ def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
         status = curr_task.status,
         priority = curr_task.priority,
         assignee_id = curr_task.assignee_id,
-        creator_id = curr_task.creator_id,
+        creator_id = usernig.id,
         due_date = curr_task.due_date
     )
 
@@ -71,7 +67,7 @@ def create_new_task(prjct_id : int,curr_task : task_create,db : Session) :
                     recipient_user_ID = curr_task.assignee_id ,
                     notification_type = "TASK_ASSIGNED",
                     title = "you were assigned a task",
-                    message = f"{user.name} assigned you a task" ,
+                    message = f"{usernig.name} assigned you a task" ,
                     entity_type = "TASK" ,
                     entity_ID = new_task.id
             )
@@ -96,7 +92,7 @@ def find_all_tasks_taskid(task_id : int,db : Session) :
 
     return res
 
-def update_task_byid(task_id : int,payload : task_update,db : Session) :
+def update_task_byid(task_id : int,payload : task_update,user : UserResponse,db : Session) :
 
     res = find_task_by_id(db,task_id)
     if res is None :
@@ -106,6 +102,10 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
     if project is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid Project ID !!")
+    act_mem = find_mem_byids(db,user.id,project.organization_id)
+    if act_mem is None :
+         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                             detail = "ONLY THE MEMBERS OF THE ORGANIZATION CAN UPDATE THE TASK INFO...")
     if payload.assignee_id :
                 
                 mem = find_mem_byids(db,payload.assignee_id,project.organization_id)
@@ -131,7 +131,7 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
             record_activity(
                 db = db,
                 organization_id=project.organization_id,
-                actor_id=res.creator_id,
+                actor_id=user.id,
                 entity_type="TASK",
                 entity_id=task_id,
                 action="TASK_ASSIGNED & TASK_STATUS_CHANGED",
@@ -145,7 +145,7 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
             record_activity(
                 db = db,
                 organization_id=project.organization_id,
-                actor_id=res.creator_id,
+                actor_id=user.id,
                 entity_type="TASK",
                 entity_id=task_id,
                 action="TASK_ASSIGNED",
@@ -157,7 +157,7 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
             record_activity(
                 db = db,
                 organization_id=project.organization_id,
-                actor_id=res.creator_id,
+                actor_id=user.id,
                 entity_type="TASK",
                 entity_id=task_id,
                 action="TASK_STATUS_CHANGED",
@@ -168,7 +168,7 @@ def update_task_byid(task_id : int,payload : task_update,db : Session) :
 
     db.commit()
     db.refresh(res)
-    user =  finduser_byid(db,res.creator_id)
+    user =  finduser_byid(db,user.id)
     if payload.assignee_id :
             gen_notification(
                     db = db,
