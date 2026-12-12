@@ -6,7 +6,6 @@ class prjct_create(BaseModel) :
     name : str
     description : str
     status : str
-    owner_id : int
     deadline : datetime
 
 

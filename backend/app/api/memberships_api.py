@@ -17,6 +17,6 @@ mem_router = APIRouter(
 def new_membership(current_mem : mem_create,org_id : int,user : UserResponse = Depends(get_current_user),db : Session = Depends(get_db)):
     return create_mem(current_mem,org_id,user,db)
 
-@mem_router.get("/{org_id}/members",response_model=list[UserResponse])
+@mem_router.get("/{org_id}/members",response_model=list[mem_response])
 def list_all_members(org_id : int,user : UserResponse = Depends(get_current_user), db : Session = Depends(get_db)):
     return find_mem(org_id,user,db)

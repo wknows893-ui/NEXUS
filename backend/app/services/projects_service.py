@@ -11,7 +11,7 @@ from app.repos.memberships_repo import find_mem_byids
 from app.services.activity_service import record_activity
 from app.core.redis_client import redis_client
 from redis.exceptions import RedisError
-
+from app.schemas.users_schema import UserResponse
 
 PROJECT_CACHE_TTL_SECONDS = 300
 
@@ -21,11 +21,7 @@ def project_cache_key(project_id: int) -> str:
 def org_project_cache_key(org_id: int) -> str:
     return f"organization:{org_id}:projects"
 
-def create_prjct(org_id : int,curr_prjct : prjct_create,db : Session) :
-    user = finduser_byid(db,curr_prjct.owner_id)
-    if user is None :
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail= "Invalid User ID !!")
+def create_prjct(org_id : int,curr_prjct : prjct_create,user : UserResponse,db : Session) :
     
     org = find_org_by_id(db,org_id)
     if org is None :
@@ -40,7 +36,7 @@ def create_prjct(org_id : int,curr_prjct : prjct_create,db : Session) :
         name = curr_prjct.name,
         description = curr_prjct.description,
         status = curr_prjct.status,
-        owner_id = curr_prjct.owner_id,
+        owner_id = user.id,
         deadline = curr_prjct.deadline
     )
 
@@ -49,7 +45,7 @@ def create_prjct(org_id : int,curr_prjct : prjct_create,db : Session) :
     record_activity(
         db = db,
         organization_id=org_id,
-        actor_id=curr_prjct.owner_id,
+        actor_id=user.id,
         entity_type="PROJECT",
         entity_id=new_project.id,
         action="PROJECT_CREATED",
@@ -72,13 +68,18 @@ def create_prjct(org_id : int,curr_prjct : prjct_create,db : Session) :
     
     return resp
 
-def find_all_projects(org_id : int,db : Session) :
+def find_all_projects(org_id : int,user : UserResponse,db : Session) :
     org_prjct_key = org_project_cache_key(org_id)
 
     res = find_org_by_id(db,org_id)
     if res is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                                 detail= "Invalid Organization ID !!")
+    mem = find_mem_byids(db,user.id,org_id)
+    if mem is None :
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail = "only the members of the organization can view the project list !!")
+    
     try :
         prjct_list = redis_client.get(org_prjct_key)
         if prjct_list is not None :
@@ -86,7 +87,7 @@ def find_all_projects(org_id : int,db : Session) :
     except RedisError :
         pass
 
-    prjct_list = find_projects_by_orgid(org_id,db)
+    prjct_list = find_projects_by_orgid(db,org_id)
     projects : list[prjct_response] = prjct_adapter.validate_python(
         prjct_list,from_attributes=True
     )
@@ -97,20 +98,24 @@ def find_all_projects(org_id : int,db : Session) :
     return projects
 
 
-def find_project_byid(prjct_id : int, db : Session) :
+def find_project_byid(prjct_id : int, user : UserResponse,db : Session) :
     cache_key = project_cache_key(prjct_id)
 
+    res = find_projects_by_prjctid(db,prjct_id) 
+    if res is None :
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail = "Invalid project ID !!")
+    memx = find_mem_byids(db,user.id,res.organization_id)
+    if memx is None :
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="Only the members of the organization can view the corresponding Organization projects !!")
+    
     try:
         cached_project = redis_client.get(cache_key)
         if cached_project is not None:
             return prjct_response.model_validate_json(cached_project)
     except RedisError:
         pass
-
-    res = find_projects_by_prjctid(db,prjct_id) 
-    if res is None :
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                            detail = "Invalid project ID !!")
 
     response = prjct_response.model_validate(res)
 

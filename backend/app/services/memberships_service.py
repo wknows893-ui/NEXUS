@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session
 from fastapi import HTTPException,status
 
 from app.schemas.memberships_schema import mem_create,mem_response
-from app.repos.memberships_repo import save,find_org_by_id,find_user_by_id,find_users_by_orgid,find_mem_byids
+from app.repos.memberships_repo import save,find_org_by_id,find_user_by_id,find_mem_by_orgid,find_mem_byids
 from app.models.memberships_model import Membership
 from app.schemas.users_schema import UserResponse
 
@@ -19,7 +19,7 @@ def create_mem(current_mem : mem_create,org_id : int,usernig : UserResponse,db :
 
     creator_mem = find_mem_byids(db,usernig.id,org_id)
 
-    if create_mem is None :
+    if creator_mem is None :
          raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="creator is not a member of the corresponding organization !!"
@@ -45,14 +45,16 @@ def create_mem(current_mem : mem_create,org_id : int,usernig : UserResponse,db :
     return mem_response.model_validate(new_mem)
 
 def find_mem(org_id : int,user :  UserResponse, db : Session) :
+    
+    res = find_org_by_id(db,org_id)
+    if res is None :
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                                detail = "Invalid Organization ID !!")
+    
     memx = find_mem_byids(db,user.id,org_id)
     if memx is None :
          raise HTTPException(
               status_code=status,
               detail="Only Organiztion Members can view the member list !!"
          )
-    res = find_org_by_id(db,org_id)
-    if res is None :
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
-                                detail = "Invalid Organization ID !!")
-    return find_users_by_orgid(db,org_id)
+    return find_mem_by_orgid(db,org_id)

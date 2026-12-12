@@ -15,10 +15,9 @@ def find_user_by_id(db : Session,userid : int) :
 def find_org_by_id(db : Session,orgid : int) :
     return db.query(Organization).filter(Organization.id == orgid).first()
 
-def find_users_by_orgid(db : Session,org_id : int) :
+def find_mem_by_orgid(db : Session,org_id : int) :
     return (
-        db.query(User).
-        join(Membership,Membership.user_id == User.id).
+        db.query(Membership).
         filter(Membership.organization_id == org_id)
         .all()
     )
