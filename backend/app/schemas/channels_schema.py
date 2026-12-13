@@ -6,7 +6,6 @@ class channel_create(BaseModel) :
 
     name : str
     description : str
-    created_by : int
     is_private : bool
 
 

@@ -4,7 +4,6 @@ from typing import Optional
 
 class message_create(BaseModel) :
 
-    sender_id : int
     content : str
 
 
