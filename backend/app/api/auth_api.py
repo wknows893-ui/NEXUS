@@ -5,13 +5,14 @@ from app.core.database import get_db
 from app.schemas.auth_schema import auth_new
 from app.schemas.users_schema import UserResponse
 from app.services.auth_service import login_service,get_current_user
+from app.core.rate_limit import login_rate_limit
 auth_router = APIRouter(
     prefix = "/auth",
     tags = ['authorization - API']
 )
 
 @auth_router.post('/login')
-def login(curr : auth_new,db : Session = Depends(get_db)):
+def login(curr : auth_new,db : Session = Depends(get_db),ntg : None = Depends(login_rate_limit)):
     return login_service(curr,db)
 
 

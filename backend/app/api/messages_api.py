@@ -7,6 +7,7 @@ from app.schemas.messages_schema import message_create,message_response,message_
 from app.services.messages_service import new_message,get_all_messages,update_this_message,delete_this_message
 from app.schemas.users_schema import UserResponse
 from app.services.auth_service import get_current_user
+from app.core.rate_limit import message_rate_limit
 
 messages_router = APIRouter(
     prefix = "",
@@ -14,7 +15,7 @@ messages_router = APIRouter(
 )
 
 @messages_router.post("/channels/{channel_id}/messages",response_model=message_response)
-def create_message(channel_id : int,curr_message : message_create,user : UserResponse = Depends(get_current_user),db : Session = Depends(get_db)) : 
+def create_message(channel_id : int,curr_message : message_create,user : UserResponse = Depends(get_current_user),db : Session = Depends(get_db),ntg : None = Depends(message_rate_limit)) : 
     return new_message(channel_id,curr_message,user,db) 
 
 @messages_router.get("/channels/{channel_id}/messages",response_model=list[message_response])
