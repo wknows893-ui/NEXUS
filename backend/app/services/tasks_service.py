@@ -74,23 +74,36 @@ def create_new_task(prjct_id : int,curr_task : task_create,usernig : UserRespons
 
     return task_response.model_validate(new_task)
 
-def find_all_tasks_prjctid(prjct_id : int,db : Session) :
+def find_all_tasks_prjctid(prjct_id : int,user : UserResponse,db : Session) :
 
     res = find_projects_by_prjctid(db,prjct_id)
     if res is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid project ID !!")
-
+    mem = find_mem_byids(db,user.id,res)
+    if mem is None :
+         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                             detail = "Only the organziation members can view the projects !!")
     return find_tasks_by_prjctid(db,prjct_id)
 
-def find_all_tasks_taskid(task_id : int,db : Session) :
+def find_all_tasks_taskid(task_id : int,user : UserResponse,db : Session) :
 
-    res = find_task_by_id(db,task_id)
-    if res is None :
+    tasks = find_task_by_id(db,task_id)
+    if tasks is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid task ID !!")
-
-    return res
+    
+    project = find_projects_by_prjctid(db,tasks.project_id)
+    if project is None :
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail = "Invalid project ID !!")
+    
+    mem = find_mem_byids(db,user.id,project.organization_id)
+    if mem is None :
+         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                             detail = "Only the organziation members can view the tasks !!")
+    
+    return tasks
 
 def update_task_byid(task_id : int,payload : task_update,user : UserResponse,db : Session) :
 

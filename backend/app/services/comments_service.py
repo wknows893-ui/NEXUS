@@ -59,12 +59,22 @@ def new_comment(task_id : int,curr_comment : comment_create,user : UserResponse,
     db.commit()
     return comment_response.model_validate(new_comment)
 
-def get_all_comments(task_id : int,db : Session) :
+def get_all_comments(task_id : int,user : UserResponse,db : Session) :
 
     task = find_task_by_id(db,task_id)
     if task is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid task id !!")
+
+    project = find_projects_by_prjctid(db,task.project_id)
+    if project is None :
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
+                            detail = "project not found !!")
+    
+    mem = find_mem_byids(db,user.id,project.organization_id)
+    if mem is None :
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
+                            detail="Only the organization members can view the comments !!")
     
     return find_comments_by_taskid(db,task_id)
 

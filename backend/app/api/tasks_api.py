@@ -16,12 +16,12 @@ def create_task(project_id : int,curr_task : task_create,user : UserResponse = D
     return create_new_task(project_id,curr_task,user,db)
 
 @task_router.get("/projects/{project_id}/tasks",response_model=list[task_response])
-def find_task(project_id : int,db : Session = Depends(get_db)) :
-    return find_all_tasks_prjctid(project_id,db)
+def find_task(project_id : int,user : UserResponse = Depends(get_current_user),db : Session = Depends(get_db)) :
+    return find_all_tasks_prjctid(project_id,user,db)
 
 @task_router.get("/tasks/{task_id}",response_model=task_response)
-def get_tasks_by_id(task_id : int,db : Session = Depends(get_db)) :
-    return find_all_tasks_taskid(task_id,db)
+def get_tasks_by_id(task_id : int,user : UserResponse = Depends(get_current_user),db : Session = Depends(get_db)) :
+    return find_all_tasks_taskid(task_id,user,db)
 
 @task_router.patch("/tasks/{task_id}",response_model=task_response)
 def update_task_by_id(task_id : int,curr_task : task_update,user : UserResponse = Depends(get_current_user),db : Session =  Depends(get_db)) :

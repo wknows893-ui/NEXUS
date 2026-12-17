@@ -16,8 +16,8 @@ def create_comment(task_id : int,curr_comment : comment_create,user : UserRespon
     return new_comment(task_id,curr_comment,user,db) 
 
 @comment_router.get("/task/{task_id}/comments",response_model=list[comment_response])
-def find_comments(task_id : int,db : Session = Depends(get_db)) : 
-    return get_all_comments(task_id,db) 
+def find_comments(task_id : int,user : UserResponse = Depends(get_current_user),db : Session = Depends(get_db)) : 
+    return get_all_comments(task_id,user,db) 
 
 @comment_router.patch("/comments/{comment_id}",response_model= comment_response)
 def update_comment(comment_id : int,payload : comment_update,user : UserResponse = Depends(get_current_user),db : Session = Depends(get_db)) : 

@@ -1,6 +1,7 @@
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError,VerifyMismatchError
 import jwt
+from uuid import uuid4
 import os
 from dotenv import load_dotenv
 from datetime import datetime,timedelta,timezone
@@ -34,9 +35,10 @@ def create_access_token(data : dict) :
     to_encode = data.copy()
     exp = datetime.now(timezone.utc) + timedelta(minutes = acces_tok_exp)
 
-    to_encode.update(
-        {'exp' : exp}
-    )
+    to_encode.update({
+        'exp' : exp,
+        'jti' : str(uuid4())
+    })
     token = jwt.encode(
         to_encode,
         SECRET_KEY,
@@ -51,7 +53,7 @@ def verify_access_token(token : str) :
             token,
             SECRET_KEY,
             algorithms=[ALGORITHM],
-            options= {"require" : ["sub","exp"]}
+            options= {"require" : ["sub","exp","jti"]}
         )
         if payload is not None :
             return payload
@@ -59,5 +61,5 @@ def verify_access_token(token : str) :
         cred_exc.detail = "Token Expired ⌛️"
         raise cred_exc
     except InvalidTokenError :
-        cred_exc.detail = "Invalid Token ie.(malformed or wrong claim or missing claim )🚨"
+        cred_exc.detail = "Invalid Token ie.( malformed or wrong claim or missing claim )🚨"
         raise cred_exc

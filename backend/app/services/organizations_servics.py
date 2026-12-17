@@ -73,7 +73,7 @@ def update_this_organization(org_id : int,payload : org_update,user : UserRespon
                                 detail="Invalid Organization ID !!")
       
       memx = find_mem_byids(db,user.id,orgn.id)
-      if memx is None and memx.role != "OWNER" :
+      if memx is None or memx.role != "OWNER" :
             raise HTTPException(
 
                   status_code=status.HTTP_403_FORBIDDEN,
