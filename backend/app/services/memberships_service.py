@@ -21,13 +21,13 @@ def create_mem(current_mem : mem_create,org_id : int,usernig : UserResponse,db :
 
     if creator_mem is None :
          raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="creator is not a member of the corresponding organization !!"
+             status_code=status.HTTP_401_UNAUTHORIZED,
+             detail="creator is not a member of the corresponding organization !!"
          )
     if creator_mem.role != 'OWNER' :
          raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only OWNER can add new members!!"
+             status_code=status.HTTP_403_FORBIDDEN,
+             detail="Only OWNER can add new members!!"
          )
     
     mem = find_mem_byids(db,user.id,org.id)
@@ -53,8 +53,8 @@ def find_mem(org_id : int,user :  UserResponse, db : Session) :
     
     memx = find_mem_byids(db,user.id,org_id)
     if memx is None :
-         raise HTTPException(
-              status_code=status,
-              detail="Only Organiztion Members can view the member list !!"
-         )
+          raise HTTPException(
+               status_code=status.HTTP_401_UNAUTHORIZED,
+               detail="Only Organiztion Members can view the member list !!"
+          )
     return find_mem_by_orgid(db,org_id)

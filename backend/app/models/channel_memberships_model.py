@@ -19,6 +19,10 @@ class Channel_Membership(Base) :
         ForeignKey("users.id"),
         nullable=False
     )
+    role : Mapped[str] = mapped_column(
+        String(50),
+        default="MEMBER"
+    )
     joined_at : Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default= lambda : datetime.now(UTC),

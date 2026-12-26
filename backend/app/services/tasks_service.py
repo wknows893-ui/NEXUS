@@ -80,7 +80,7 @@ def find_all_tasks_prjctid(prjct_id : int,user : UserResponse,db : Session) :
     if res is None :
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND,
                             detail = "Invalid project ID !!")
-    mem = find_mem_byids(db,user.id,res)
+    mem = find_mem_byids(db,user.id,res.organization_id)
     if mem is None :
          raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED,
                              detail = "Only the organziation members can view the projects !!")
